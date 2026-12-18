@@ -10,6 +10,23 @@ PuzzleDB is a **technology preview** of a multi-protocol, multi-model database i
 
 Use it to experiment with database internals, protocol adapters, and storage backends. Protocol support is incremental: accepting a client connection does not imply full query, command, transaction, or behavioral compatibility with the original database. This preview does not establish production readiness or performance guarantees.
 
+## Books
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="https://www.amazon.com/dp/B0HGMK1L7Y"><img src="doc/img/books/puzzledb-en.png" alt="Cover of Building a Multi-Protocol NewSQL Database in Go" width="240"></a>
+    </td>
+    <td width="50%" align="center">
+      <a href="https://www.amazon.co.jp/dp/B0HBLXLD13"><img src="doc/img/books/puzzledb-ja.png" alt="『作って学ぶNewSQLデータベース』の表紙" width="240"></a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Building a Multi-Protocol NewSQL Database in Go</strong><br><a href="https://www.amazon.com/dp/B0HGMK1L7Y">View the English edition on Amazon</a></td>
+    <td align="center"><strong>作って学ぶNewSQLデータベース</strong><br><a href="https://www.amazon.co.jp/dp/B0HBLXLD13">Amazonで日本語版を見る</a></td>
+  </tr>
+</table>
+
 ## Features and architecture
 
 - Query plugins implement PostgreSQL, MySQL, Redis, and MongoDB protocol frontends.
