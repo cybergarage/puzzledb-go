@@ -494,7 +494,14 @@ func (service *Service) Select(conn Conn, stmt sql.Select) (sql.ResultSet, error
 
 	rs, err := service.SelectDocumentObjects(ctx, conn, txn, collection, stmt.Where(), stmt.OrderBy(), stmt.Limit())
 	if err != nil {
-		err = errors.Join(err, service.CancelTransactionWithError(ctx, conn, db, txn, err))
+		return nil, service.CancelTransactionWithError(ctx, conn, db, txn, err)
+	}
+
+	// Reads all objects before the commit, because the store cannot read them afterwards.
+
+	rs, err = newBufferedResultSetFrom(rs)
+	if err != nil {
+		return nil, service.CancelTransactionWithError(ctx, conn, db, txn, err)
 	}
 
 	// Commits the transaction if the transaction is auto commit.
