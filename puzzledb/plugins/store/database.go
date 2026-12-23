@@ -15,7 +15,10 @@
 package store
 
 import (
+	"errors"
+
 	"github.com/cybergarage/puzzledb-go/puzzledb/document"
+	"github.com/cybergarage/puzzledb-go/puzzledb/plugins/store/kvcache"
 	"github.com/cybergarage/puzzledb-go/puzzledb/store"
 	"github.com/cybergarage/puzzledb-go/puzzledb/store/kv"
 )
@@ -38,11 +41,47 @@ func (db *database) Options() store.DatabaseOptions {
 	return db.DatabaseOptions
 }
 
-// Transact begin a new transaction.
+// Transact begin a new transaction. A write transaction returns store.ErrNotExist
+// if the database has been dropped since it was looked up.
 func (db *database) Transact(write bool) (store.Transaction, error) {
 	kvTx, err := db.Store.Transact(write)
 	if err != nil {
 		return nil, err
 	}
+	if write {
+		if err := db.checkDefinition(kvTx); err != nil {
+			return nil, errors.Join(err, kvTx.Cancel())
+		}
+	}
 	return newTransaction(db, kvTx, db.Coder, db.KeyCoder)
+}
+
+// checkDefinition reads the database definition in the specified transaction, so
+// that the store rejects the commit if another node drops the database meanwhile.
+// It uses Scan because Get can return the definition from the local cache.
+func (db *database) checkDefinition(kvTx kv.Transaction) error {
+	key := newDatabaseKey(db.name)
+	rs, err := kvTx.Scan(key)
+	if err != nil {
+		return err
+	}
+	defer rs.Close()
+	if rs.Next() {
+		return nil
+	}
+	if err := rs.Err(); err != nil {
+		return err
+	}
+
+	// Erase the old definition so that the next lookup reads the store.
+	if cacheStore, ok := db.Store.(kvcache.BaseCacheStore); ok {
+		if err := cacheStore.EraseCache(key); err != nil {
+			return err
+		}
+	}
+	return store.NewErrDatabaseNotExist(db.name)
+}
+
+func newDatabaseKey(name string) kv.Key {
+	return kv.NewKeyWith(kv.DatabaseKeyHeader, document.Key{name})
 }
