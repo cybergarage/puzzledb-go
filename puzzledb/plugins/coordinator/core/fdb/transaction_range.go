@@ -16,11 +16,12 @@ package fdb
 
 import (
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
+	"github.com/cybergarage/go-concord/concord/store"
 	"github.com/cybergarage/puzzledb-go/puzzledb/coordinator"
 )
 
 type rangeResultSet struct {
-	coordinator.Key
+	coordinator.KeyCoder
 	fdb.RangeResult
 	obj coordinator.Object
 	*fdb.RangeIterator
@@ -30,9 +31,9 @@ type rangeResultSet struct {
 	err    error
 }
 
-func newRangeResultSet(key coordinator.Key, rs fdb.RangeResult, offset uint, limit uint) coordinator.ResultSet {
+func newRangeResultSet(coder coordinator.KeyCoder, rs fdb.RangeResult, offset uint, limit uint) coordinator.ResultSet {
 	return &rangeResultSet{
-		Key:           key,
+		KeyCoder:      coder,
 		RangeResult:   rs,
 		RangeIterator: rs.Iterator(),
 		offset:        offset,
@@ -44,7 +45,7 @@ func newRangeResultSet(key coordinator.Key, rs fdb.RangeResult, offset uint, lim
 }
 
 func (rs *rangeResultSet) Next() bool {
-	if coordinator.NoLimit < rs.limit && uint(rs.limit) <= rs.nRead {
+	if store.NoLimit < rs.limit && uint(rs.limit) <= rs.nRead {
 		return false
 	}
 
@@ -68,12 +69,19 @@ func (rs *rangeResultSet) Next() bool {
 		rs.err = err
 		return false
 	}
-	rs.obj = coordinator.NewObjectWith(rs.Key, irs.Value)
+	rs.nRead++
+
+	key, err := rs.DecodeKey(irs.Key)
+	if err != nil {
+		rs.err = err
+		return false
+	}
+	rs.obj = coordinator.NewObjectWith(key, irs.Value)
 	return true
 }
 
-func (rs *rangeResultSet) Object() coordinator.Object {
-	return rs.obj
+func (rs *rangeResultSet) Object() (coordinator.Object, error) {
+	return rs.obj, nil
 }
 
 // Err returns the error, if any, that was encountered during iteration.
@@ -97,12 +105,12 @@ func (txn *transaction) Scan(key coordinator.Key, opts ...coordinator.Option) (c
 	reverseOrder := false
 	for _, opt := range opts {
 		switch v := opt.(type) {
-		case coordinator.Offset:
+		case store.Offset:
 			offset = uint(v)
-		case coordinator.Limit:
+		case store.Limit:
 			limit = uint(v)
-		case coordinator.Order:
-			if v == coordinator.OrderDesc {
+		case store.Order:
+			if v == store.OrderDesc {
 				reverseOrder = true
 			}
 		}
@@ -113,7 +121,7 @@ func (txn *transaction) Scan(key coordinator.Key, opts ...coordinator.Option) (c
 		Reverse: reverseOrder,
 	}
 	rs := txn.Transaction.GetRange(r, ro)
-	return newRangeResultSet(key, rs, offset, limit), nil
+	return newRangeResultSet(txn.KeyCoder, rs, offset, limit), nil
 }
 
 // Close closes the result set and releases any resources.

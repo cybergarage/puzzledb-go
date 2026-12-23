@@ -52,12 +52,7 @@ func (service *Service) Insert(conn *mongo.Conn, q *mongo.Query) (int32, error) 
 	defer ctx.FinishSpan()
 	now := time.Now()
 
-	db, err := service.LookupDatabase(ctx, q.Database())
-	if err != nil {
-		return 0, mongo.NewQueryError(q)
-	}
-
-	txn, err := db.Transact(true)
+	txn, err := service.transactDatabase(ctx, q.Database())
 	if err != nil {
 		return 0, mongo.NewQueryError(q)
 	}
@@ -251,12 +246,7 @@ func (service *Service) Update(conn *mongo.Conn, q *mongo.Query) (int32, error) 
 	defer ctx.FinishSpan()
 	now := time.Now()
 
-	db, err := service.LookupDatabase(ctx, q.Database())
-	if err != nil {
-		return 0, mongo.NewQueryError(q)
-	}
-
-	txn, err := db.Transact(true)
+	txn, err := service.transactDatabase(ctx, q.Database())
 	if err != nil {
 		return 0, mongo.NewQueryError(q)
 	}
@@ -354,12 +344,7 @@ func (service *Service) Delete(conn *mongo.Conn, q *mongo.Query) (int32, error) 
 	defer ctx.FinishSpan()
 	now := time.Now()
 
-	db, err := service.LookupDatabase(ctx, q.Database())
-	if err != nil {
-		return 0, mongo.NewQueryError(q)
-	}
-
-	txn, err := db.Transact(true)
+	txn, err := service.transactDatabase(ctx, q.Database())
 	if err != nil {
 		return 0, mongo.NewQueryError(q)
 	}

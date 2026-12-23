@@ -17,6 +17,7 @@ package store
 import (
 	"bytes"
 	"errors"
+	"fmt"
 
 	"github.com/cybergarage/puzzledb-go/puzzledb/config"
 	"github.com/cybergarage/puzzledb-go/puzzledb/context"
@@ -99,7 +100,7 @@ func (s *Store) CreateDatabase(ctx context.Context, name string) error {
 		return err
 	}
 
-	kvDBKey := kv.NewKeyWith(kv.DatabaseKeyHeader, document.Key{name})
+	kvDBKey := newDatabaseKey(name)
 
 	kvDBObj, err := txn.Get(kvDBKey)
 	if err == nil && kvDBObj != nil {
@@ -147,7 +148,7 @@ func (s *Store) LookupDatabase(ctx context.Context, name string) (store.Database
 	if err != nil {
 		return nil, err
 	}
-	kvDBKey := kv.NewKeyWith(kv.DatabaseKeyHeader, document.Key{name})
+	kvDBKey := newDatabaseKey(name)
 
 	kvDBObj, err := txn.Get(kvDBKey)
 	if err != nil && kvDBObj == nil {
@@ -185,7 +186,9 @@ func (s *Store) LookupDatabase(ctx context.Context, name string) (store.Database
 	return db, nil
 }
 
-// RemoveDatabase removes the specified database.
+// RemoveDatabase removes the specified database. The objects and the definition
+// are removed in one transaction, so that another node cannot write objects
+// which are left behind.
 func (s *Store) RemoveDatabase(ctx context.Context, name string) error {
 	ctx.StartSpan("RemoveDatabase")
 	defer ctx.FinishSpan()
@@ -195,67 +198,30 @@ func (s *Store) RemoveDatabase(ctx context.Context, name string) error {
 		return err
 	}
 
-	// Remove all database objects
-
-	dbTxn, err := db.Transact(true)
+	txn, err := db.Transact(true)
 	if err != nil {
 		return err
 	}
 
-	err = dbTxn.TruncateObjects(ctx)
-	if err != nil {
-		if err := dbTxn.Cancel(ctx); err != nil {
-			return err
+	dbTxn, ok := txn.(*transaction)
+	if !ok {
+		return errors.Join(fmt.Errorf("transaction (%T) is %w", txn, store.ErrInvalid), txn.Cancel(ctx))
+	}
+
+	removers := []func() error{
+		func() error { return dbTxn.TruncateObjects(ctx) },
+		func() error { return dbTxn.TruncateIndexes(ctx) },
+		func() error { return dbTxn.TruncateCollections(ctx) },
+		func() error { return dbTxn.kv.Remove(newDatabaseKey(name)) },
+	}
+	for _, remove := range removers {
+		if err := remove(); err != nil {
+			return errors.Join(err, dbTxn.Cancel(ctx))
 		}
-		return err
 	}
 
-	err = dbTxn.TruncateIndexes(ctx)
-	if err != nil {
-		if err := dbTxn.Cancel(ctx); err != nil {
-			return err
-		}
-		return err
-	}
-
-	err = dbTxn.TruncateCollections(ctx)
-	if err != nil {
-		if err := dbTxn.Cancel(ctx); err != nil {
-			return err
-		}
-		return err
-	}
-
-	err = dbTxn.Commit(ctx)
-	if err != nil {
-		if err := dbTxn.Cancel(ctx); err != nil {
-			return err
-		}
-		return err
-	}
-
-	// Remove database objects
-
-	kvDBKey := kv.NewKeyWith(kv.DatabaseKeyHeader, document.Key{name})
-
-	txn, err := s.kvStore.Transact(true)
-	if err != nil {
-		return err
-	}
-
-	err = txn.Remove(kvDBKey)
-	if err != nil {
-		if err := txn.Cancel(); err != nil {
-			return err
-		}
-		return err
-	}
-	err = txn.Commit()
-	if err != nil {
-		if err := txn.Cancel(); err != nil {
-			return err
-		}
-		return err
+	if err := dbTxn.Commit(ctx); err != nil {
+		return errors.Join(err, dbTxn.Cancel(ctx))
 	}
 
 	return nil

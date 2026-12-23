@@ -63,7 +63,7 @@ func CoordinatorClusterTest(t *testing.T, coords []coordinator.Service) { //noli
 	}
 
 	for _, coord := range coords {
-		cluster, err := coord.GetClusterState(testCluster)
+		cluster, err := coord.ClusterState(testCluster)
 		if err != nil {
 			t.Error(err)
 			return
@@ -82,7 +82,7 @@ func CoordinatorClusterTest(t *testing.T, coords []coordinator.Service) { //noli
 			}
 			foundNode := false
 			for _, coord := range coords {
-				if coord.Equals(clusterNode) {
+				if coord.Equal(clusterNode) {
 					foundNode = true
 					break
 				}

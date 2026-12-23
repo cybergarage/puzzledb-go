@@ -12,38 +12,89 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package coordinator provides the coordinator types of go-concord to PuzzleDB.
 package coordinator
 
 import (
-	"github.com/cybergarage/puzzledb-go/puzzledb/cluster"
+	"github.com/cybergarage/go-concord/concord/coordinator"
+	"github.com/cybergarage/go-concord/concord/document"
+	"github.com/cybergarage/go-concord/concord/store"
 )
 
-// Store represents a coordination store inteface.
-type Store interface {
-	// SetKeyCoder sets the key coder.
-	SetKeyCoder(coder KeyCoder)
-	// DecodeKey returns the decoded key from the specified bytes if available, otherwise returns an error.
-	DecodeKey([]byte) (Key, error)
-	// EncodeKey returns the encoded bytes from the specified key if available, otherwise returns an error.
-	EncodeKey(Key) ([]byte, error)
-	// Transact begin a new transaction.
-	Transact() (Transaction, error)
+// Coordinator represents a coordinator.
+type Coordinator = coordinator.Coordinator
+
+// Observer represents an observer which receives the messages of the other nodes.
+type Observer = coordinator.Observer
+
+// Message represents a coordinator message.
+type Message = coordinator.Message
+
+// MessageType represents a message type.
+type MessageType = coordinator.MessageType
+
+// EventType represents a message event type.
+type EventType = coordinator.EventType
+
+const (
+	ObjectMessage     = coordinator.ObjectMessage
+	DatabaseMessage   = coordinator.DatabaseMessage
+	CollectionMessage = coordinator.CollectionMessage
+	UserMessage       = coordinator.UserMessage
+)
+
+const (
+	CreatedEvent = coordinator.CreatedEvent
+	UpdatedEvent = coordinator.UpdatedEvent
+	DeletedEvent = coordinator.DeletedEvent
+)
+
+// Key represents a key of the coordinator store.
+type Key = document.Key
+
+// KeyCoder represents a key coder of the coordinator store.
+type KeyCoder = document.KeyCoder
+
+// Object represents an object of the coordinator store.
+type Object = store.Object
+
+// ResultSet represents a result set of the coordinator store.
+type ResultSet = store.ResultSet
+
+// Transaction represents a transaction of the coordinator store.
+type Transaction = store.Transaction
+
+// Store represents a coordinator store. See the store requirements in
+// doc/coordinator-concept.md before adding a new store.
+type Store = store.Store
+
+// Option represents a scan option.
+type Option = store.Option
+
+// ErrNotExist is returned when the specified key does not exist.
+var ErrNotExist = coordinator.ErrNotExist
+
+// NewMessageWith returns a new message with the specified type, event, and object.
+func NewMessageWith(t MessageType, e EventType, obj any) (Message, error) {
+	return coordinator.NewMessageWith(t, e, obj)
 }
 
-// Coordinator represents a coordination service.
-type Coordinator interface {
-	Store
-	cluster.Node
-	// SetNode sets the coordinator node.
-	SetNode(node cluster.Node)
-	// SetStateObject sets the state object for the specified key.
-	SetStateObject(t StateType, obj Object) error
-	// GetObject gets the object for the specified key and state type.
-	GetStateObject(t StateType, key Key) (Object, error)
-	// GetRangeObjects gets the result set for the specified key and state type.
-	GetStateObjects(t StateType) (ResultSet, error)
-	// PostMessage posts the specified message to the coordinator.
-	PostMessage(msg Message) error
-	// AddObserver adds the specified observer to the coordinator.
-	AddObserver(observer Observer) error
+// NewKeyWith returns a new key with the specified elements.
+func NewKeyWith(elems ...any) Key {
+	return document.NewKeyWith(elems...)
+}
+
+// NewObjectWith returns a new object with the specified key and encoded value.
+func NewObjectWith(key Key, bytes []byte) Object {
+	return document.NewObjectWith(key, bytes)
+}
+
+// NewObjectFrom returns a new object with the specified key and value.
+func NewObjectFrom(key Key, val any) (Object, error) {
+	return document.NewObjectFrom(key, val)
+}
+
+// NewKeyNotExistError returns a new error for the key which does not exist.
+func NewKeyNotExistError(key Key) error {
+	return coordinator.NewKeyNotExistError(key)
 }

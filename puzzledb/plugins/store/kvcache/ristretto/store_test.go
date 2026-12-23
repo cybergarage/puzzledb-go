@@ -15,13 +15,58 @@
 package ristretto
 
 import (
+	"errors"
 	"testing"
 
+	"github.com/cybergarage/puzzledb-go/puzzledb/context"
+	"github.com/cybergarage/puzzledb-go/puzzledb/plugins/coder/document/cbor"
 	"github.com/cybergarage/puzzledb-go/puzzledb/plugins/coder/key/tuple"
+	docStore "github.com/cybergarage/puzzledb-go/puzzledb/plugins/store"
 	"github.com/cybergarage/puzzledb-go/puzzledb/plugins/store/kv/memdb"
+	"github.com/cybergarage/puzzledb-go/puzzledb/store"
 	"github.com/cybergarage/puzzledb-go/puzzledbtest/plugins/store/kvcache"
 )
 
 func TestStore(t *testing.T) {
 	kvcache.CacheStoreTest(t, NewStore(), memdb.NewStore(), tuple.NewCoder())
+}
+
+// TestRemoveErasesCache checks that a removed database is not read from the
+// cache of the node that has removed it.
+func TestRemoveErasesCache(t *testing.T) {
+	const dbName = "removetest"
+
+	ctx := context.NewContext()
+
+	kvStore := memdb.NewStore()
+	kvStore.SetKeyCoder(tuple.NewCoder())
+	if err := kvStore.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = kvStore.Stop() }()
+
+	cache := NewStoreWith(kvStore)
+	if err := cache.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = cache.Stop() }()
+	cache.EnableDatabaseCache()
+
+	docStore := docStore.NewStoreWith(cache)
+	docStore.SetKeyCoder(tuple.NewCoder())
+	docStore.SetDocumentCoder(cbor.NewCoder())
+
+	if err := docStore.CreateDatabase(ctx, dbName); err != nil {
+		t.Fatal(err)
+	}
+	cache.(*Store).Cache.Wait()
+	if err := docStore.RemoveDatabase(ctx, dbName); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := docStore.LookupDatabase(ctx, dbName); !errors.Is(err, store.ErrNotExist) {
+		t.Errorf("LookupDatabase() = %v, want %v", err, store.ErrNotExist)
+	}
+	if err := docStore.CreateDatabase(ctx, dbName); err != nil {
+		t.Errorf("CreateDatabase() = %v", err)
+	}
 }
