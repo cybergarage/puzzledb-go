@@ -1,6 +1,6 @@
 # Coordinator Concept
 
-In distributed mode, PuzzleDB runs as multiple instances which share one transactional key-value store. The coordinator is a thin layer on that store: it tells the other instances about changes which affect what they keep in memory. It is a library inside each instance, not a separate service.
+In distributed mode, PuzzleDB runs as multiple instances which share one transactional key-value store. The coordinator is a thin layer on that store: it tells the other instances about changes which affect what they keep in memory. It is a library inside each instance, not a separate service. The implementation is [go-concord](https://github.com/cybergarage/go-concord), and PuzzleDB adds the FoundationDB store.
 
 <figure>
 <img src="img/architecture.png" alt="architecture" />
@@ -109,11 +109,9 @@ A commit can return an error although the store has applied it. The coordinator 
 
 The current implementation does not meet the design above in the following points:
 
-- Messages can be skipped or overwritten, because the logical clock is used both as the message number and as the read position.
+- A transaction which only reads can use a cached database definition until the message arrives. Write transactions read the definition again.
 
-- The definition of a database is read in a different transaction from the one which uses it.
-
-- The recorded node state is one step behind, because it is stored before the status is changed. Records of stopped instances are not removed.
+- State records of stopped instances are not removed.
 
 - Messages are never removed from the store.
 
