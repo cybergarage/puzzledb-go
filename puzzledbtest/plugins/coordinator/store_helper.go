@@ -22,6 +22,7 @@ import (
 
 	"github.com/cybergarage/go-pict/pict"
 	"github.com/cybergarage/puzzledb-go/puzzledb/coordinator"
+	"github.com/cybergarage/puzzledb-go/puzzledb/document"
 	"github.com/cybergarage/puzzledb-go/puzzledb/plugins/coder/key/tuple"
 	"github.com/cybergarage/puzzledb-go/puzzledb/plugins/coordinator/core"
 )
@@ -29,7 +30,7 @@ import (
 //go:embed go_types.pict
 var goTypes []byte
 
-func newTestKeyCoder() coordinator.KeyCoder {
+func newTestKeyCoder() document.KeyCoder {
 	return tuple.NewCoder()
 }
 
@@ -42,7 +43,7 @@ func generateCoordinatorObjects() ([]coordinator.Object, error) {
 
 	keys := make([]coordinator.Key, len(pict.Cases()))
 	for i, pictCase := range pict.Cases() {
-		key := coordinator.NewKey()
+		key := coordinator.NewKeyWith()
 		key = append(key, fmt.Sprintf("key%d", i))
 		for j, pictParam := range pict.Params() {
 			pictType, err := pictParam.Type()
@@ -189,7 +190,7 @@ func CoordinatorStoreTest(t *testing.T, coord core.CoordinatorService) { //nolin
 			t.Error(err)
 			return
 		}
-		if !retObj.Equals(obj) {
+		if !retObj.Equal(obj) {
 			cancel(t, tx)
 			t.Error(err)
 			return
@@ -240,7 +241,7 @@ func CoordinatorStoreTest(t *testing.T, coord core.CoordinatorService) { //nolin
 			return
 		}
 
-		if !retObj.Equals(obj) {
+		if !retObj.Equal(obj) {
 			cancel(t, tx)
 			t.Error(err)
 			return

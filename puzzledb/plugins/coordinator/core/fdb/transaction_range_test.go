@@ -17,6 +17,8 @@ package fdb
 import (
 	"testing"
 
+	concord "github.com/cybergarage/go-concord/concord/coordinator"
+	"github.com/cybergarage/go-concord/concord/store"
 	"github.com/cybergarage/puzzledb-go/puzzledb/coordinator"
 	"github.com/cybergarage/puzzledb-go/puzzledb/plugins/coder/key/tuple"
 )
@@ -30,12 +32,12 @@ func TestScanError(t *testing.T) {
 	}
 	defer func() { _ = coord.Stop() }()
 
-	for _, opts := range [][]coordinator.Option{nil, {coordinator.NewOffset(1)}} {
+	for _, opts := range [][]coordinator.Option{nil, {store.NewOffset(1)}} {
 		txn, err := coord.Transact()
 		if err != nil {
 			t.Fatal(err)
 		}
-		rs, err := txn.Scan(coordinator.NewMessageScanKey(), opts...)
+		rs, err := txn.Scan(concord.NewMessageScanKey(), opts...)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -12,12 +12,46 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package cluster provides the cluster types of go-concord to PuzzleDB.
 package cluster
 
+import (
+	"github.com/cybergarage/go-concord/concord/cluster"
+)
+
+const (
+	// DefaultClusterName is the default cluster name.
+	DefaultClusterName = "puzzledb"
+)
+
 // Cluster represents a cluster.
-type Cluster interface {
-	// Name returns a name of the cluster.
-	Name() string
-	// Nodes returns nodes in the cluster.
-	Nodes() []Node
+type Cluster = cluster.Cluster
+
+// Node represents a cluster node.
+type Node = cluster.Node
+
+// Clock represents a logical clock.
+type Clock = cluster.Clock
+
+// NodeStatus represents a node status.
+type NodeStatus = cluster.NodeStatus
+
+const (
+	NodeUnknown     = cluster.NodeUnknown
+	NodeIdle        = cluster.NodeIdle
+	NodeJoining     = cluster.NodeJoining
+	NodeUp          = cluster.NodeUp
+	NodeDown        = cluster.NodeDown
+	NodeLeaving     = cluster.NodeLeaving
+	NodeExiting     = cluster.NodeExiting
+	NodeRemoved     = cluster.NodeRemoved
+	NodeAborted     = cluster.NodeAborted
+	NodeUnreachable = cluster.NodeUnreachable
+)
+
+// NewNode returns a new node which belongs to the default cluster.
+func NewNode() Node {
+	node := cluster.NewNode()
+	node.SetCluster(DefaultClusterName)
+	return node
 }

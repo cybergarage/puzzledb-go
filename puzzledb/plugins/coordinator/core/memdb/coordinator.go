@@ -15,76 +15,32 @@
 package memdb
 
 import (
-	"errors"
-
+	"github.com/cybergarage/go-concord/concord/plugins/memdb"
 	"github.com/cybergarage/puzzledb-go/puzzledb/coordinator"
 	"github.com/cybergarage/puzzledb-go/puzzledb/plugins/coordinator/core"
-	"github.com/hashicorp/go-memdb"
 )
 
-const (
-	tableName   = "coordinator"
-	idName      = "id"
-	idFieldName = "Key"
-	prefix      = "_prefix"
-)
-
-var sharedMemDB *memdb.MemDB = nil
-
+// Coordinator represents the in-memory coordinator store of go-concord.
 type Coordinator struct {
 	*core.BaseCoordinator
-	*memdb.MemDB
+	coordinator.Store
 }
 
-// NewCoordinator returns a new etcd coordinator instance.
+// NewCoordinator returns a new in-memory coordinator store.
 func NewCoordinator() core.CoordinatorService {
+	base := core.NewBaseCoordinator()
+	// NOTE: NewStore() returns an error only when the key coder is not set.
+	store, err := memdb.NewStore(memdb.WithStoreKeyCoder(base))
+	if err != nil {
+		panic(err)
+	}
 	return &Coordinator{
-		BaseCoordinator: core.NewBaseCoordinator(),
-		MemDB:           nil,
+		BaseCoordinator: base,
+		Store:           store,
 	}
 }
 
 // ServiceName returns the plug-in service name.
 func (coord *Coordinator) ServiceName() string {
 	return "memdb"
-}
-
-func (coord *Coordinator) Transact() (coordinator.Transaction, error) {
-	return newTransactionWith(coord.KeyCoder, coord.MemDB.Txn(true)), nil
-}
-
-// Start starts this etcd coordinator.
-func (coord *Coordinator) Start() error {
-	if sharedMemDB != nil {
-		coord.MemDB = sharedMemDB
-		return nil
-	}
-
-	schema := &memdb.DBSchema{
-		Tables: map[string]*memdb.TableSchema{
-			tableName: {
-				Name: tableName,
-				Indexes: map[string]*memdb.IndexSchema{
-					idName: {
-						Name:         idName,
-						AllowMissing: false,
-						Unique:       true,
-						Indexer:      &BinaryFieldIndexer{},
-					},
-				},
-			},
-		},
-	}
-	memDB, err := memdb.NewMemDB(schema)
-	if err != nil {
-		return errors.Join(err, coord.Stop())
-	}
-	sharedMemDB = memDB
-	coord.MemDB = sharedMemDB
-	return nil
-}
-
-// Stop stops this etcd coordinator.
-func (coord *Coordinator) Stop() error {
-	return nil
 }

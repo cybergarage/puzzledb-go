@@ -15,17 +15,19 @@
 package coordinator
 
 import (
+	"github.com/cybergarage/go-concord/concord"
 	"github.com/cybergarage/puzzledb-go/puzzledb/cluster"
-	"github.com/cybergarage/puzzledb-go/puzzledb/coordinator"
+	"github.com/cybergarage/puzzledb-go/puzzledb/document"
 	"github.com/cybergarage/puzzledb-go/puzzledb/plugins"
 )
 
-// Service is an interface for the coordinator service.
+// Service represents a coordinator service. The coordination is provided by go-concord.
 type Service interface {
-	coordinator.Coordinator
+	concord.Service
 	plugins.Service
-	// SetNodeState posts the specified node status to the coordinator.
-	SetNodeState(node cluster.Node) error
-	// GetClusterState gets the current cluster state.
-	GetClusterState(cluster string) (cluster.Cluster, error)
+	// SetKeyCoder sets the key coder. It must be called before the service is started.
+	SetKeyCoder(coder document.KeyCoder)
+	// SetNode sets the node of the coordinator. It must be called before the service
+	// is started, and before any other method of the node is called.
+	SetNode(node cluster.Node)
 }
