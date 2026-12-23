@@ -15,6 +15,7 @@
 package redis
 
 import (
+	"errors"
 	"time"
 
 	"github.com/cybergarage/go-redis/redis"
@@ -73,6 +74,8 @@ func (service *Service) Exists(conn *Conn, keys []string) (*Message, error) {
 		}
 		if rs.Next() {
 			existCount++
+		} else if err := rs.Err(); err != nil {
+			return nil, errors.Join(err, rs.Close())
 		}
 		if err := rs.Close(); err != nil {
 			return nil, err
