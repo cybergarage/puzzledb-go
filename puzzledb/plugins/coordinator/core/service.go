@@ -16,10 +16,14 @@ package core
 
 import (
 	"github.com/cybergarage/puzzledb-go/puzzledb/coordinator"
+	"github.com/cybergarage/puzzledb-go/puzzledb/document"
 	"github.com/cybergarage/puzzledb-go/puzzledb/plugins"
 )
 
+// CoordinatorService represents a plug-in service which provides a coordinator store.
 type CoordinatorService interface {
 	coordinator.Store
 	plugins.Service
+	// SetKeyCoder sets the key coder.
+	SetKeyCoder(coder document.KeyCoder)
 }

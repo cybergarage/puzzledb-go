@@ -15,24 +15,27 @@
 package core
 
 import (
-	"time"
+	"errors"
 
 	"github.com/cybergarage/puzzledb-go/puzzledb/coordinator"
+	"github.com/cybergarage/puzzledb-go/puzzledb/document"
 	"github.com/cybergarage/puzzledb-go/puzzledb/plugins"
 )
 
+var errNoKeyCoder = errors.New("key coder is not set")
+
+// BaseCoordinator represents a base coordinator store. It is also the key coder of
+// the store, and encodes keys with the key coder of PuzzleDB.
 type BaseCoordinator struct {
 	plugins.Config
-	coordinator.KeyCoder
-	*time.Ticker
+	keyCoder document.KeyCoder
 }
 
-// NewBaseCoordinator returns a new base coordinator instance.
+// NewBaseCoordinator returns a new base coordinator store.
 func NewBaseCoordinator() *BaseCoordinator {
 	return &BaseCoordinator{
-		KeyCoder: nil,
 		Config:   plugins.NewConfig(),
-		Ticker:   time.NewTicker(time.Second),
+		keyCoder: nil,
 	}
 }
 
@@ -42,6 +45,26 @@ func (coord *BaseCoordinator) ServiceType() plugins.ServiceType {
 }
 
 // SetKeyCoder sets the key coder.
-func (coord *BaseCoordinator) SetKeyCoder(coder coordinator.KeyCoder) {
-	coord.KeyCoder = coder
+func (coord *BaseCoordinator) SetKeyCoder(coder document.KeyCoder) {
+	coord.keyCoder = coder
+}
+
+// EncodeKey returns the encoded bytes from the specified key if available, otherwise returns an error.
+func (coord *BaseCoordinator) EncodeKey(key coordinator.Key) ([]byte, error) {
+	if coord.keyCoder == nil {
+		return nil, errNoKeyCoder
+	}
+	return coord.keyCoder.EncodeKey(document.Key(key))
+}
+
+// DecodeKey returns the decoded key from the specified bytes if available, otherwise returns an error.
+func (coord *BaseCoordinator) DecodeKey(b []byte) (coordinator.Key, error) {
+	if coord.keyCoder == nil {
+		return nil, errNoKeyCoder
+	}
+	key, err := coord.keyCoder.DecodeKey(b)
+	if err != nil {
+		return nil, err
+	}
+	return coordinator.Key(key), nil
 }

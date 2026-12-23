@@ -54,7 +54,7 @@ func (coord *Coordinator) Transact() (coordinator.Transaction, error) {
 		return nil, err
 	}
 
-	return newTransaction(coord.KeyCoder, txn), nil
+	return newTransaction(coord, txn), nil
 }
 
 // GetClusterFile returns the cluster file configuration.

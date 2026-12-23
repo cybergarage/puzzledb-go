@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	concord "github.com/cybergarage/go-concord/concord/plugins"
 	"github.com/cybergarage/puzzledb-go/puzzledb/cluster"
 	"github.com/cybergarage/puzzledb-go/puzzledb/coordinator"
 	plugin "github.com/cybergarage/puzzledb-go/puzzledb/plugins/coordinator"
@@ -60,7 +61,7 @@ func (observer *testObserver) OnMessageReceived(msg coordinator.Message) {
 }
 
 func (observer *testObserver) IsEventReceived(msg coordinator.Message) bool {
-	return slices.ContainsFunc(observer.receivedMsgs, msg.Equals)
+	return slices.ContainsFunc(observer.receivedMsgs, msg.Equal)
 }
 
 func CoordinatorMessageTest(t *testing.T, coords []plugin.Service) {
@@ -121,7 +122,7 @@ func CoordinatorMessageTest(t *testing.T, coords []plugin.Service) {
 			break
 		}
 		// Waits for the received messages
-		time.Sleep(plugin.DefaultStoreScanInterval)
+		time.Sleep(concord.DefaultStoreScanInterval)
 	}
 
 	// Checks the received messages
