@@ -30,6 +30,7 @@ type rangeResultSet struct {
 	offset uint
 	limit  uint
 	nRead  uint
+	err    error
 }
 
 func newRangeResultSetWith(coder document.KeyCoder, rs fdb.RangeResult, offset uint, limit uint) kv.ResultSet {
@@ -40,7 +41,9 @@ func newRangeResultSetWith(coder document.KeyCoder, rs fdb.RangeResult, offset u
 		offset:        offset,
 		limit:         limit,
 		nRead:         0,
-		obj:           nil}
+		obj:           nil,
+		err:           nil,
+	}
 }
 
 // Next moves the cursor forward next object from its current position.
@@ -55,6 +58,7 @@ func (rs *rangeResultSet) Next() bool {
 		}
 		_, err := rs.RangeIterator.Get()
 		if err != nil {
+			rs.err = err
 			return false
 		}
 		rs.nRead++
@@ -65,12 +69,14 @@ func (rs *rangeResultSet) Next() bool {
 	}
 	irs, err := rs.RangeIterator.Get()
 	if err != nil {
+		rs.err = err
 		return false
 	}
 	rs.nRead++
 
 	key, err := rs.DecodeKey(irs.Key)
 	if err != nil {
+		rs.err = err
 		return false
 	}
 	rs.obj = kv.NewObject(key, irs.Value)
@@ -84,7 +90,7 @@ func (rs *rangeResultSet) Object() (kv.Object, error) {
 
 // Err returns the error, if any, that was encountered during iteration.
 func (rs *rangeResultSet) Err() error {
-	return nil
+	return rs.err
 }
 
 // Scan returns the result set for the specified key.

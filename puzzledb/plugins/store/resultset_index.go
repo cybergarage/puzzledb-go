@@ -29,6 +29,7 @@ type indexResultSet struct {
 	kvIdxRs  kv.ResultSet
 	document.KeyDecoder
 	document.Decoder
+	err error
 }
 
 func newIndexResultSet(txn *transaction, keyDecoder document.KeyDecoder, docDecoder document.Decoder, idxKey store.Key, rs kv.ResultSet) store.ResultSet {
@@ -38,6 +39,7 @@ func newIndexResultSet(txn *transaction, keyDecoder document.KeyDecoder, docDeco
 		kvIdxRs:    rs,
 		KeyDecoder: keyDecoder,
 		Decoder:    docDecoder,
+		err:        nil,
 	}
 }
 
@@ -47,6 +49,7 @@ func (rs *indexResultSet) Next() bool {
 		return false
 	}
 	if !rs.kvIdxRs.Next() {
+		rs.err = rs.kvIdxRs.Err()
 		rs.kvIdxRs = nil
 		return false
 	}
@@ -74,6 +77,9 @@ func (rs *indexResultSet) Document() (store.Document, error) {
 		return nil, err
 	}
 	if !docPrRs.Next() {
+		if err := docPrRs.Err(); err != nil {
+			return nil, err
+		}
 		return nil, fmt.Errorf("not found: %v", docPrKey)
 	}
 	docPrObj, err := docPrRs.Document()
@@ -88,7 +94,7 @@ func (rs *indexResultSet) Err() error {
 	if rs.kvIdxRs != nil {
 		return rs.kvIdxRs.Err()
 	}
-	return nil
+	return rs.err
 }
 
 // Close closes the result set and releases any resources.
