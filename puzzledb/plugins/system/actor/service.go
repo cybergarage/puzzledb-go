@@ -57,12 +57,8 @@ func (service *Service) ServiceType() plugins.ServiceType {
 
 // SetStatus sets a actor status.
 func (service *Service) SetStatus(status cluster.NodeStatus) error {
-	err := service.coordinator.SetNodeState(service.coordinator)
-	if err != nil {
-		return err
-	}
 	service.coordinator.SetStatus(status)
-	return nil
+	return service.coordinator.SetNodeState(service.coordinator)
 }
 
 // Status returns a actor status.
