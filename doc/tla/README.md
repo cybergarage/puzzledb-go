@@ -49,15 +49,15 @@ The results lead to three conclusions:
 
 ### Write without the cache (`nocache-write`)
 
-1. A query on `n2` reads the definition and begins the write transaction.
-2. `n1` drops the database.
+1. A query on `n1` reads the definition and begins the write transaction.
+2. `n2` drops the database.
 3. The query commits its documents. The transaction has not read the definition, so the store sees no conflict.
 
 ### Drop in two transactions (`validate-two-txn-drop`)
 
-1. `n1` removes the documents in the first transaction of the drop.
-2. A query on `n2` finds that the definition is still there, and commits its documents.
-3. `n1` removes the definition in the second transaction. The documents stay.
+1. `n2` removes the documents in the first transaction of the drop.
+2. A query on `n1` finds that the definition is still there, and commits its documents.
+3. `n2` removes the definition in the second transaction. The documents stay.
 
 ## What the model does not cover
 
