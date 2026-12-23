@@ -27,6 +27,7 @@ type rangeResultSet struct {
 	offset uint
 	limit  uint
 	nRead  uint
+	err    error
 }
 
 func newRangeResultSet(key coordinator.Key, rs fdb.RangeResult, offset uint, limit uint) coordinator.ResultSet {
@@ -37,7 +38,9 @@ func newRangeResultSet(key coordinator.Key, rs fdb.RangeResult, offset uint, lim
 		offset:        offset,
 		limit:         limit,
 		nRead:         0,
-		obj:           nil}
+		obj:           nil,
+		err:           nil,
+	}
 }
 
 func (rs *rangeResultSet) Next() bool {
@@ -51,6 +54,7 @@ func (rs *rangeResultSet) Next() bool {
 		}
 		_, err := rs.RangeIterator.Get()
 		if err != nil {
+			rs.err = err
 			return false
 		}
 		rs.nRead++
@@ -61,6 +65,7 @@ func (rs *rangeResultSet) Next() bool {
 	}
 	irs, err := rs.RangeIterator.Get()
 	if err != nil {
+		rs.err = err
 		return false
 	}
 	rs.obj = coordinator.NewObjectWith(rs.Key, irs.Value)
@@ -73,7 +78,7 @@ func (rs *rangeResultSet) Object() coordinator.Object {
 
 // Err returns the error, if any, that was encountered during iteration.
 func (rs *rangeResultSet) Err() error {
-	return nil
+	return rs.err
 }
 
 // Scan returns the result set for the specified key.

@@ -100,6 +100,9 @@ func (txn *transaction) LookupCollection(ctx context.Context, name string) (stor
 	}
 	defer kvRs.Close()
 	if !kvRs.Next() {
+		if err := kvRs.Err(); err != nil {
+			return nil, err
+		}
 		return nil, store.NewErrSchemaNotExist(name)
 	}
 	kvObj, err := kvRs.Object()
