@@ -126,8 +126,7 @@ func (service *BaseService) PostCollectionDropMessage(database string, collectio
 func (service *BaseService) OnMessageReceived(msg coordinator.Message) {
 	switch msg.Event() { // nolint:exhaustive
 	case coordinator.UpdatedEvent, coordinator.DeletedEvent:
-		store := service.Store()
-		kvStore, ok := store.(kvcache.CacheStore)
+		cacheStore, ok := service.cacheStore()
 		if !ok {
 			return
 		}
@@ -138,7 +137,7 @@ func (service *BaseService) OnMessageReceived(msg coordinator.Message) {
 				log.Error(err)
 				return
 			}
-			if err := kvStore.EraseDatabaseCache(msgObj.Database); err != nil {
+			if err := cacheStore.EraseDatabaseCache(msgObj.Database); err != nil {
 				log.Error(err)
 			}
 		case coordinator.CollectionMessage:
@@ -147,7 +146,7 @@ func (service *BaseService) OnMessageReceived(msg coordinator.Message) {
 				log.Error(err)
 				return
 			}
-			if err := kvStore.EraseCollectionCache(msgObj.Database, msgObj.Collection); err != nil {
+			if err := cacheStore.EraseCollectionCache(msgObj.Database, msgObj.Collection); err != nil {
 				log.Error(err)
 			}
 		}
@@ -159,17 +158,22 @@ func (service *BaseService) SetStore(store store.Store) {
 	service.store = store
 
 	// Register the cache key prefix for the database and collection.
-	kvDocStore, ok := store.(docStore.DocumentKvStore)
-	if !ok {
-		return
-	}
-	kvStore := kvDocStore.KvStore()
-	cacheStore, ok := kvStore.(kvcache.CacheStore)
+	cacheStore, ok := service.cacheStore()
 	if !ok {
 		return
 	}
 	cacheStore.EnableDatabaseCache()
 	cacheStore.EnableCollectionCache()
+}
+
+// cacheStore returns the key-value cache store of the document store if the cache is enabled.
+func (service *BaseService) cacheStore() (kvcache.CacheStore, bool) {
+	kvDocStore, ok := service.store.(docStore.DocumentKvStore)
+	if !ok {
+		return nil, false
+	}
+	cacheStore, ok := kvDocStore.KvStore().(kvcache.CacheStore)
+	return cacheStore, ok
 }
 
 // Store returns the store.
