@@ -134,7 +134,7 @@ func receivedValues(t *testing.T, observer *testObserver) []int {
 	t.Helper()
 	observer.Lock()
 	defer observer.Unlock()
-	values := []int{}
+	values := make([]int, 0, len(observer.receivedMsgs))
 	for _, msg := range observer.receivedMsgs {
 		var m testMessage
 		if err := msg.UnmarshalTo(&m); err != nil {
