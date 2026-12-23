@@ -83,7 +83,11 @@ It does not guarantee the following:
 
 - A message says nothing about whether a cached definition is current when it is used.
 
+- A database which is dropped and created again with the same name is not told apart from the old one, because the definition has no ID. A query which looked up the old database can write to the new one. This case is out of scope for now.
+
 **A message is therefore a hint to refresh a cache early. Correctness must not depend on it.** A transaction which depends on a database or collection definition must read that definition, or its version, in the same transaction.
+
+This costs one more read in each write transaction. PuzzleDB accepts the lower write throughput and puts consistency first.
 
 ## Store Requirements
 
