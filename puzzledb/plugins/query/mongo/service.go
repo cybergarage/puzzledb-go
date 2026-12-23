@@ -72,6 +72,14 @@ func (service *Service) LookupDatabase(ctx context.Context, name string) (store.
 	return store.LookupDatabase(ctx, name)
 }
 
+// transactDatabase returns a write transaction for the database with the specified name.
+func (service *Service) transactDatabase(ctx context.Context, name string) (store.Transaction, error) {
+	lookup := func() (store.Database, error) {
+		return service.LookupDatabase(ctx, name)
+	}
+	return query.TransactDatabase(lookup, true)
+}
+
 // Start starts the service.
 func (service *Service) Start() error {
 	port, err := service.LookupServiceConfigPort(service)

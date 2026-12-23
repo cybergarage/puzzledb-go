@@ -19,6 +19,7 @@ import (
 
 	"github.com/cybergarage/go-redis/redis"
 	"github.com/cybergarage/puzzledb-go/puzzledb/context"
+	"github.com/cybergarage/puzzledb-go/puzzledb/plugins/query"
 	"github.com/cybergarage/puzzledb-go/puzzledb/store"
 )
 
@@ -40,12 +41,11 @@ func (service *Service) LookupDatabase(ctx context.Context, dbid redis.DatabaseI
 // TransactDatabase returns a transaction for the database with the specified ID.
 func (service *Service) TransactDatabase(ctx context.Context, conn *Conn, write bool) (*Transaction, error) {
 	dbid := conn.Database()
-	db, err := service.LookupDatabase(ctx, dbid)
-	if err != nil {
-		return nil, err
+	lookup := func() (store.Database, error) {
+		return service.LookupDatabase(ctx, dbid)
 	}
 
-	txn, err := db.Transact(write)
+	txn, err := query.TransactDatabase(lookup, write)
 	if err != nil {
 		return nil, err
 	}
