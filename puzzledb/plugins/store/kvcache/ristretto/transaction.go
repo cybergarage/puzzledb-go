@@ -15,18 +15,22 @@
 package ristretto
 
 import (
+	"errors"
+
 	"github.com/cybergarage/puzzledb-go/puzzledb/store/kv"
 )
 
 type Transaction struct {
 	kv.Transaction
 	*Store
+	removedKeys []kv.Key
 }
 
 func NewTransaction(txn kv.Transaction, store *Store) kv.Transaction {
 	return &Transaction{
 		Transaction: txn,
 		Store:       store,
+		removedKeys: nil,
 	}
 }
 
@@ -82,4 +86,28 @@ func (txn *Transaction) Get(key kv.Key) (kv.Object, error) {
 // Scan returns the result set for the specified key.
 func (txn *Transaction) Scan(key kv.Key, opts ...kv.Option) (kv.ResultSet, error) {
 	return txn.Transaction.Scan(key, opts...)
+}
+
+// Remove removes the specified key-value object.
+func (txn *Transaction) Remove(key kv.Key) error {
+	if err := txn.Transaction.Remove(key); err != nil {
+		return err
+	}
+	if txn.IsRegisteredCacheKey(key) {
+		txn.removedKeys = append(txn.removedKeys, key)
+	}
+	return nil
+}
+
+// Commit commits this transaction, and erases the caches of the removed objects.
+// The caches are erased after the commit because another transaction can read and
+// cache the objects again until then. They are erased even if the commit returns
+// an error, because the store may have applied the transaction.
+func (txn *Transaction) Commit() error {
+	err := txn.Transaction.Commit()
+	for _, key := range txn.removedKeys {
+		err = errors.Join(err, txn.EraseCache(key))
+	}
+	txn.removedKeys = nil
+	return err
 }
